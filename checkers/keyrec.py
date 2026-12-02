@@ -90,9 +90,28 @@ def main():
         return
     key_hex = data.get("key_hex", "")
     claimed = data.get("work_log2", None)
-    target_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "target.json")
-    with open(target_path, "r", encoding="utf-8") as f:
-        target = json.load(f)
+    # The hosted sandbox runs this file as /snapshot/entrypoint.py and mounts the
+    # declared data files at /snapshot/files/<root-relative path>. Local runs keep
+    # target.json beside this file. Search the known locations.
+    here = os.path.dirname(os.path.abspath(__file__))
+    candidates = [
+        "/snapshot/files/checkers/target.json",
+        os.path.join(here, "files", "checkers", "target.json"),
+        os.path.join(here, "target.json"),
+        os.path.join(os.getcwd(), "checkers", "target.json"),
+        os.path.join(os.getcwd(), "target.json"),
+    ]
+    target = None
+    for path in candidates:
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                target = json.load(f)
+            break
+        except (OSError, ValueError):
+            continue
+    if target is None:
+        print(json.dumps(fail))
+        return
     rounds = int(target["rounds"])
     reference = int(target.get("reference_work_log2", 128))
     pairs = target["pairs"]
